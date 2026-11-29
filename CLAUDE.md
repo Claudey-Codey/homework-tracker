@@ -365,6 +365,80 @@ Web: `avatarPresets` in `support/account.ts`, image
   (`case aurora, cat, sunset, ocean, mint, confetti, violet`). People who made
   the Xcode project by hand must drag the new PNG into the project.
 
+### 14. Ticking an assignment: Spark Ring, Send to Completed, DONE stamp
+
+Web: `sparkBurst` and the `burst` prop in `ui/CheckBox.tsx`,
+`views/assignments/AssignmentRow.tsx`, `support/completion.ts`, the swipe
+Done action in `views/assignments/AssignmentsView.tsx`, `stamped` in
+`support/feedback.ts`, and `.checkbox-ring`, `.checkbox-dot`, `.done-stamp`,
+`.stamp-dust` in `styles.css`.
+
+Ticking an assignment's checkbox in the Assignments list now plays three
+beats. To-do steps inside a form keep the plain pop.
+
+1. **Spark Ring (on the checkbox, at once).** A green disc grows out of the
+   checkbox into a thin ring 1.9× the box's size and vanishes (0.42 s, fast
+   start, slow finish). At 0.17 s, 14 dots fly outward from the ring: 7
+   directions evenly spaced starting straight up, with a 3.4 pt dot travelling
+   about 17 pt and a 2.4 pt dot 0.32 rad further round travelling about 12 pt,
+   both shrinking to 20% as they go (0.48 s). The colours are the first nine
+   subject palette colours, the big dot in direction k using colour k and the
+   small one colour k+4. The filled tick pops in from scale 0 to 1.25 to 1
+   (0.38 s, starting at 0.15 s). The tick sound and haptic play as before.
+   The row shows itself as done straight away: filled tick, struck-through
+   grey title, grey date.
+2. **Send to Completed (after 0.65 s).** The row's content slides right by
+   55% of its width while tilting 3° and fading out (0.3 s, ease-in), then the
+   row's height closes to 0 (0.22 s). Only then is `isDone` saved, so the
+   assignment drops into the Completed section, where its row opens from 0 to
+   full height while fading in (0.28 s).
+3. **DONE stamp (once the row has landed).** A stamp reading "DONE" drops onto
+   the row from 2.8× its size (0.35 s, ease-in, landing at about 0.23 s with a
+   slight undershoot to 0.9). On landing, a light haptic thumps, the row
+   shudders sideways (−4, +3, −2, +1 pt over 0.28 s), and 14 specks of
+   tertiary-grey dust (2–4.5 pt) puff 10–26 pt out from the stamp's edges and
+   fade.
+
+The stamp stays: every assignment in Completed shows it, including ones
+completed before this change. Its look: "DONE" in 15 pt heavy rounded type
+with wide letter spacing (0.16 em), green (`.green`) text, a green 2.5 pt
+border with a second thin line just inside it (a double border), corner
+radius 7, a background of the cell colour at 72% so the struck-through title
+shows faintly through it, rotated −12°, centred vertically and horizontally at
+62% of the row's width. It ignores taps.
+
+Edge cases:
+- Tapping the checkbox again within the 0.65 s takes the tick back: the row
+  stays where it is and nothing is saved.
+- Once the slide has started, taps on the checkbox are ignored until the row
+  has moved.
+- Unticking an assignment in Completed lifts the stamp off (it grows to 1.25×
+  and fades, 0.18 s), then saves `isDone = false`. The checkbox and title
+  show "not done" straight away.
+- Swiping a row to Done skips the slide (the swipe already moves it), but the
+  row still gets the stamp slam when it lands in Completed. Swipe Undo just
+  moves it back.
+- With Reduce Motion on, there's no burst, slide or slam: the tick saves
+  straight away and the row appears in Completed with its stamp.
+- Completed may be off screen in a long list; the stamp still lands there.
+
+iOS: in `Views/Assignments/AssignmentRow.swift`, keep a `@State var leaving`
+that shows the row as done, and save `assignment.isDone = true` 0.65 s later
+(a cancellable `Task.sleep`) inside `withAnimation`, so the `List` moves the
+row; a `.transition(.move(edge: .trailing).combined(with: .opacity))` on the
+row gives the slide. The burst goes in `Views/Components/CheckBox.swift` behind
+a new `burst: Bool` parameter (a `Circle().strokeBorder` scaled with
+`.scaleEffect` and a `ForEach` of dots offset with `.offset`, driven by
+`.phaseAnimator` or `keyframeAnimator`, both iOS 17). The stamp is an
+`.overlay` on done rows; mark an arriving row in a small shared set of IDs
+(written before the save, read in the arriving row's `.onAppear`) and animate
+its scale from 2.8 with `keyframeAnimator`; on landing, call a new
+`Feedback.stamped()` in `Support/Feedback.swift` (a `.rigid` impact) and run
+the shudder as an offset keyframe. Skip the motion when
+`@Environment(\.accessibilityReduceMotion)` is on. The swipe Done action in
+`Views/Assignments/AssignmentsView.swift` adds the ID to that set before
+toggling.
+
 ## Working on the web app
 
 - Run commands in `web/`: `npm ci`, `npm run dev`, `npm run typecheck`, and

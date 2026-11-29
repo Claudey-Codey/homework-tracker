@@ -103,3 +103,9 @@ export function completedAll() {
   play("complete");
   haptic([12, 60, 18]);
 }
+
+/// The thump when an assignment's DONE stamp lands in Completed.
+export function stamped() {
+  if (!isEnabled()) return;
+  haptic(14);
+}

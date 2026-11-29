@@ -1,6 +1,7 @@
 import { useLiveQuery } from "dexie-react-hooks";
 import { useState } from "react";
 import { db, deleteAssignment, type Assignment } from "../../db";
+import { markArrival } from "../../support/completion";
 import { dueSection, dueSections } from "../../support/due";
 import { ContentUnavailable } from "../../ui/ContentUnavailable";
 import { GlassButton } from "../../ui/GlassButton";
@@ -69,7 +70,12 @@ export function AssignmentsView() {
                       label: assignment.isDone ? "Undo" : "Done",
                       icon: assignment.isDone ? <UndoIcon size={20} /> : <CheckIcon size={22} />,
                       color: assignment.isDone ? "var(--gray)" : "var(--green)",
-                      onAction: () => void db.assignments.update(assignment.id, { isDone: !assignment.isDone }),
+                      onAction: () => {
+                        // Swiping Done skips the slide, but the row still gets
+                        // its stamp when it lands in Completed.
+                        if (!assignment.isDone) markArrival(assignment.id);
+                        void db.assignments.update(assignment.id, { isDone: !assignment.isDone });
+                      },
                     },
                   ]}
                   trailing={[
