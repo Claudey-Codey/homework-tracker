@@ -530,3 +530,44 @@ an assignment) and a computed `isHomework`.
   primary colour). Done: the month-day date in secondary instead.
 - Ticking, the slide to Completed and the DONE stamp (item 14) apply to both
   kinds.
+
+### 16. Completed folds away, and opens for a ticked row
+
+Web: `Section`'s `isExpanded` / `onToggle` / `collapsedDetail` in
+`ui/List.tsx`, `setCompletedOpener` and `sendToCompleted` in
+`support/completion.ts`, the Completed section in
+`views/assignments/AssignmentsView.tsx`, `takeArrival` in
+`views/assignments/AssignmentRow.tsx`, `.section-toggle` in `styles.css`.
+
+- The Completed section in the Assignments list can be folded. Its header
+  ("Completed", 15 pt semibold secondary, as before) becomes a button across
+  the full width: the title on the left; on the right, while folded, the
+  number of completed items in regular weight, then a 16 pt accent-coloured
+  `chevron.right` that turns to point down (90°, 0.3 s spring) while open.
+  Tapping the header folds or unfolds it; the rows grow out from under the
+  header or fold back into it (height and opacity, 0.3 s).
+- It starts folded, and remembers the choice:
+  `@AppStorage("showCompletedAssignments")`, default `false`. Like the other
+  settings, it's in backups.
+- While searching, Completed is always open and its header is the plain,
+  untappable one, so no match is hidden.
+- **Ticking while Completed is folded:** the burst and the slide play as in
+  item 14; then Completed opens (0.3 s); then `isDone` is saved and the row
+  lands with its DONE stamp; 0.9 s after the stamp lands, Completed folds
+  away again. Several rows ticked close together share one opening: it folds
+  0.9 s after the last one lands. If the row never shows up in Completed (a
+  filter hides it), Completed folds after 4 s anyway. Swiping Done does the
+  same, without the slide.
+- If Completed is open by choice, ticking leaves it open. Tapping the header
+  while it's open for a landing folds it at once and ends the peek.
+- With Reduce Motion on, Completed doesn't open: the row goes straight into
+  the folded section and its count goes up.
+- iOS (`Views/Assignments/AssignmentsView.swift`): a custom header `Button`
+  (`Section`'s `header:`) with the title, count and a rotating chevron, and
+  the rows inside `if showCompleted || peeking || !searchText.isEmpty`,
+  toggled inside `withAnimation`. (`Section(isExpanded:)` exists on iOS 17
+  but only draws its chevron in the sidebar list style.) Keep `@State var
+  peeking` and a hold count in the view; `AssignmentRow`'s delayed save
+  (item 14) asks it to open first (`withAnimation { peeking = true }`, wait
+  0.3 s, then save), and the arriving row reports when its stamp has landed,
+  through the same shared object that marks arriving IDs.

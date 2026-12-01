@@ -409,6 +409,33 @@ svg {
   color: var(--label-2);
 }
 
+/* A collapsible section's header: the title, then the folded row count and a
+   chevron that turns down while the section is open. */
+.section-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  text-align: start;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.section-toggle-trailing {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 400;
+}
+
+.section-chevron {
+  color: var(--accent);
+  transition: transform 0.3s var(--spring);
+}
+
+.section-chevron.open {
+  transform: rotate(90deg);
+}
+
 .section-footer {
   padding: 8px 16px 0;
   font-size: 13px;

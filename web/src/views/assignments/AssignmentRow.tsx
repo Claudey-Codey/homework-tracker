@@ -2,13 +2,13 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { assignmentDisplayTitle, db, isHomework, isPdf, type Assignment, type Subject } from "../../db";
 import {
   arrive,
-  forgetArrival,
   isArriving,
-  markArrival,
   peelStamp,
   prefersReducedMotion,
   sendAway,
+  sendToCompleted,
   slamStamp,
+  takeArrival,
 } from "../../support/completion";
 import { formatMonthDay, formatTime, formatWeekdayMonthDay } from "../../support/dates";
 import { countdown, homeworkDueLabel, urgencyColor } from "../../support/due";
@@ -50,16 +50,19 @@ export function AssignmentRow({
   /// A row that has just been sent here waits for its stamp to slam down.
   const [arriving] = useState(() => assignment.isDone && isArriving(assignment.id));
   const [stamp, setStamp] = useState<"waiting" | "slam" | "shown">(arriving ? "waiting" : "shown");
+  /// Lets a folded Completed, opened for this row's landing, shut again.
+  const release = useRef<(() => void) | undefined>(undefined);
 
   const done = leaving || (assignment.isDone && !undoing);
 
   // Once, on mount: grow into Completed, then call for the stamp.
   useEffect(() => {
     if (!arriving) return;
-    forgetArrival(assignment.id);
+    release.current ??= takeArrival(assignment.id);
     const cell = rowRef.current?.closest<HTMLElement>(".swipe");
     if (!cell || prefersReducedMotion()) {
       setStamp("shown");
+      release.current();
       return;
     }
     let cancelled = false;
@@ -82,7 +85,10 @@ export function AssignmentRow({
       return;
     }
     const cancel = slamStamp(stampRef.current, rowRef.current, stamped);
-    const settle = window.setTimeout(() => setStamp("shown"), 360);
+    const settle = window.setTimeout(() => {
+      setStamp("shown");
+      release.current?.();
+    }, 360);
     return () => {
       window.clearTimeout(settle);
       cancel();
@@ -99,7 +105,7 @@ export function AssignmentRow({
         // Interrupted (the tab closed mid-slide): save the tick anyway.
       }
     }
-    markArrival(assignment.id);
+    await sendToCompleted(assignment.id);
     await db.assignments.update(assignment.id, { isDone: true });
   };
 

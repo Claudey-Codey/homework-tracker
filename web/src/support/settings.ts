@@ -70,4 +70,5 @@ export const keys = {
   avatarKind: "accountAvatarKind",
   avatarEmoji: "accountAvatarEmoji",
   avatarPreset: "accountAvatarPreset",
+  showCompletedAssignments: "showCompletedAssignments",
 } as const;

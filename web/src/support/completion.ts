@@ -4,18 +4,39 @@
 ///
 /// The row in Completed is a new component (it lives in another section), so
 /// the row that leaves writes a note here for the arriving row to pick up.
-const arrivals = new Set<string>();
+/// The note holds how to let Completed fold away again: when Completed is
+/// folded, it opens for the landing and shuts once the stamp is down.
+const arrivals = new Map<string, () => void>();
 
-export function markArrival(id: string) {
-  arrivals.add(id);
+const noop = () => {};
+
+/// How the Assignments list opens a folded Completed for a row on its way
+/// there. Resolves once Completed is open, with a function that lets it fold
+/// again (which may be called more than once).
+type CompletedOpener = () => Promise<() => void>;
+let openCompleted: CompletedOpener | undefined;
+
+export function setCompletedOpener(opener: CompletedOpener | undefined) {
+  openCompleted = opener;
+}
+
+/// Call before writing `isDone`: opens Completed if it's folded, waits until
+/// it is, and leaves the note for the arriving row.
+export async function sendToCompleted(id: string) {
+  const release = openCompleted && !prefersReducedMotion() ? await openCompleted() : noop;
+  arrivals.set(id, release);
 }
 
 export function isArriving(id: string) {
   return arrivals.has(id);
 }
 
-export function forgetArrival(id: string) {
+/// The arriving row takes its note, and calls what it returns once its stamp
+/// is down.
+export function takeArrival(id: string): () => void {
+  const release = arrivals.get(id) ?? noop;
   arrivals.delete(id);
+  return release;
 }
 
 /// People who ask for less motion get the result straight away: no slide, no
