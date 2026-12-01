@@ -2,7 +2,9 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { assignmentDisplayTitle, db, isHomework, isPdf, type Assignment, type Subject } from "../../db";
 import {
   arrive,
+  cancelOpenCompleted,
   isArriving,
+  openCompletedFor,
   peelStamp,
   prefersReducedMotion,
   sendAway,
@@ -121,6 +123,7 @@ export function AssignmentRow({
   const toggle = () => {
     if (leaving) {
       window.clearTimeout(sendTimer.current);
+      cancelOpenCompleted(assignment.id);
       setLeaving(false);
       return false;
     }
@@ -129,6 +132,7 @@ export function AssignmentRow({
       return false;
     }
     setLeaving(true);
+    openCompletedFor(assignment.id);
     sendTimer.current = window.setTimeout(() => void send(), prefersReducedMotion() ? 0 : sendDelay);
     // Finishing a whole assignment is the bigger moment, so it always gets
     // the fuller cue.

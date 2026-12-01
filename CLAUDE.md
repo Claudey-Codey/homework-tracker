@@ -534,7 +534,8 @@ an assignment) and a computed `isHomework`.
 ### 16. Completed folds away, and opens for a ticked row
 
 Web: `Section`'s `isExpanded` / `onToggle` / `collapsedDetail` in
-`ui/List.tsx`, `setCompletedOpener` and `sendToCompleted` in
+`ui/List.tsx`, `setCompletedOpener`, `openCompletedFor`,
+`cancelOpenCompleted` and `sendToCompleted` in
 `support/completion.ts`, the Completed section in
 `views/assignments/AssignmentsView.tsx`, `takeArrival` in
 `views/assignments/AssignmentRow.tsx`, `.section-toggle` in `styles.css`.
@@ -551,10 +552,12 @@ Web: `Section`'s `isExpanded` / `onToggle` / `collapsedDetail` in
   settings, it's in backups.
 - While searching, Completed is always open and its header is the plain,
   untappable one, so no match is hidden.
-- **Ticking while Completed is folded:** the burst and the slide play as in
-  item 14; then Completed opens (0.3 s); then `isDone` is saved and the row
-  lands with its DONE stamp; 0.9 s after the stamp lands, Completed folds
-  away again. Several rows ticked close together share one opening: it folds
+- **Ticking while Completed is folded:** Completed opens the moment the
+  checkbox is tapped (0.3 s), before anything else moves; the burst, the wait
+  and the slide play as in item 14 meanwhile; then `isDone` is saved and the
+  row lands with its DONE stamp; 0.9 s after the stamp lands, Completed folds
+  away again. Taking the tick back within the 0.65 s folds Completed again
+  (after the same 0.9 s). Several rows ticked close together share one opening: it folds
   0.9 s after the last one lands. If the row never shows up in Completed (a
   filter hides it), Completed folds after 4 s anyway. Swiping Done does the
   same, without the slide.
@@ -567,7 +570,8 @@ Web: `Section`'s `isExpanded` / `onToggle` / `collapsedDetail` in
   the rows inside `if showCompleted || peeking || !searchText.isEmpty`,
   toggled inside `withAnimation`. (`Section(isExpanded:)` exists on iOS 17
   but only draws its chevron in the sidebar list style.) Keep `@State var
-  peeking` and a hold count in the view; `AssignmentRow`'s delayed save
-  (item 14) asks it to open first (`withAnimation { peeking = true }`, wait
-  0.3 s, then save), and the arriving row reports when its stamp has landed,
+  peeking` and a hold count in the view; `AssignmentRow`'s checkbox asks it
+  to open on the tap (`withAnimation { peeking = true }`) before starting the
+  burst and the delayed save (item 14), and lets it go if the tick is taken
+  back, and the arriving row reports when its stamp has landed,
   through the same shared object that marks arriving IDs.

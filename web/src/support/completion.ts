@@ -20,11 +20,29 @@ export function setCompletedOpener(opener: CompletedOpener | undefined) {
   openCompleted = opener;
 }
 
-/// Call before writing `isDone`: opens Completed if it's folded, waits until
-/// it is, and leaves the note for the arriving row.
+/// Completed opened the moment a row was ticked, waiting for the row to land.
+const holds = new Map<string, Promise<() => void>>();
+
+/// Call as soon as a row is ticked: Completed opens straight away, before the
+/// burst and the slide, so the row has somewhere to go.
+export function openCompletedFor(id: string) {
+  if (!openCompleted || prefersReducedMotion() || holds.has(id)) return;
+  holds.set(id, openCompleted());
+}
+
+/// The tick was taken back before the row left: Completed may fold again.
+export function cancelOpenCompleted(id: string) {
+  const hold = holds.get(id);
+  holds.delete(id);
+  void hold?.then((release) => release());
+}
+
+/// Call before writing `isDone`: makes sure Completed is open (opening it now
+/// if the row didn't already), and leaves the note for the arriving row.
 export async function sendToCompleted(id: string) {
-  const release = openCompleted && !prefersReducedMotion() ? await openCompleted() : noop;
-  arrivals.set(id, release);
+  const hold = holds.get(id) ?? (openCompleted && !prefersReducedMotion() ? openCompleted() : undefined);
+  holds.delete(id);
+  arrivals.set(id, hold ? await hold : noop);
 }
 
 export function isArriving(id: string) {
