@@ -1,4 +1,4 @@
-import { forwardRef, type InputHTMLAttributes } from "react";
+import { forwardRef, type InputHTMLAttributes, type TextareaHTMLAttributes } from "react";
 
 /// A plain text field for a Form row.
 ///
@@ -24,6 +24,23 @@ export const TextField = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLIn
         className={`field ${className}`}
         dir="auto"
         autoComplete="off"
+        placeholder={hideFromAutofill(placeholder)}
+        {...props}
+      />
+    );
+  },
+);
+
+/// A few lines of plain text in a Form row, such as homework's description.
+export const TextArea = forwardRef<HTMLTextAreaElement, TextareaHTMLAttributes<HTMLTextAreaElement>>(
+  function TextArea({ placeholder, className = "", ...props }, ref) {
+    return (
+      <textarea
+        ref={ref}
+        className={`field ${className}`}
+        dir="auto"
+        autoComplete="off"
+        rows={4}
         placeholder={hideFromAutofill(placeholder)}
         {...props}
       />

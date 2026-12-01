@@ -60,6 +60,8 @@ const mediumDate = new Intl.DateTimeFormat(undefined, {
   day: "numeric",
   year: "numeric",
 });
+const weekday = new Intl.DateTimeFormat(undefined, { weekday: "short" });
+const weekdayMonthDay = new Intl.DateTimeFormat(undefined, { weekday: "short", month: "short", day: "numeric" });
 const shortTime = new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" });
 
 /// "Nov 14" — the row format (`.dateTime.month().day()`).
@@ -68,3 +70,12 @@ export const formatMonthDay = (ms: number) => monthDay.format(ms);
 export const formatMediumDate = (ms: number) => mediumDate.format(ms);
 /// "4:30 PM" or "16:30", following the device's locale.
 export const formatTime = (ms: number) => shortTime.format(ms);
+/// "Thu" — a day in the coming week.
+export const formatWeekday = (ms: number) => weekday.format(ms);
+/// "Wed, Dec 2" — an assignment's due date in its row.
+export const formatWeekdayMonthDay = (ms: number) => weekdayMonthDay.format(ms);
+
+/// Whole calendar days from today to `ms`: 0 today, 1 tomorrow, -1 yesterday.
+export function daysFromToday(ms: number, now = new Date()): number {
+  return Math.round((startOfDay(new Date(ms)).getTime() - startOfDay(now).getTime()) / 86_400_000);
+}

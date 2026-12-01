@@ -1,5 +1,5 @@
 import type { Assignment } from "../db";
-import { addDays } from "./dates";
+import { addDays, daysFromToday, formatMonthDay, formatWeekday } from "./dates";
 
 /// Sections the Assignments dashboard groups items into.
 export type DueSection = "overdue" | "thisWeek" | "later" | "done";
@@ -43,4 +43,24 @@ export function scoreColor(score: number): string {
   if (score >= 85) return "var(--green)";
   if (score >= 70) return "var(--orange)";
   return "var(--red)";
+}
+
+/// Homework's due date in its row, in words while it's close: "Today",
+/// "Tomorrow", then the weekday for the rest of the coming week ("Thu"), and
+/// the date ("Dec 9") after that, once it's late, and once it's done.
+export function homeworkDueLabel(date: number, isDone: boolean, now = new Date()): string {
+  const days = daysFromToday(date, now);
+  if (isDone || days < 0 || days > 6) return formatMonthDay(date);
+  if (days === 0) return "Today";
+  if (days === 1) return "Tomorrow";
+  return formatWeekday(date);
+}
+
+/// An assignment's countdown on the right of its row: "14 days", "1 day",
+/// "Today", "3 days late". `count` is null for Today, which has no number.
+export function countdown(date: number, now = new Date()): { count: number | null; unit: string } {
+  const days = daysFromToday(date, now);
+  if (days === 0) return { count: null, unit: "Today" };
+  if (days > 0) return { count: days, unit: days === 1 ? "day" : "days" };
+  return { count: -days, unit: days === -1 ? "day late" : "days late" };
 }

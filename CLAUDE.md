@@ -460,3 +460,73 @@ toggling.
   projection (a tilted A4 rectangle through a pinhole camera), not by placing
   corners by hand, or the straightened page's proportions can't be checked.
 - Comments use `///` above declarations and explain why, in plain sentences.
+
+### 15. Homework and assignments
+
+Web: `AssignmentKind`, `isHomework` and `assignmentDisplayTitle` in `db.ts`,
+`AssignmentForm.tsx`, `AssignmentRow.tsx`, `AssignmentsView.tsx`, the
+`progress` ring in `ui/CheckBox.tsx`, `homeworkDueLabel` and `countdown` in
+`support/due.ts`, `daysFromToday` in `support/dates.ts`.
+
+**Model.** `Assignment` gains `kind` ("homework" or "assignment") and
+`description` (homework's text). iOS: add `var kind: String?` and `var
+description: String?` (optional, so existing stores migrate; nil kind means
+an assignment) and a computed `isHomework`.
+
+- Homework has no title of its own. Everywhere it's shown it's called the
+  subject's name plus " homework" ("English homework"), or "Homework" with no
+  subject. Its `title` is saved as "".
+- Homework has no notes, attachments or to-do steps. Switching an existing
+  assignment to homework only hides them (they're saved untouched), so
+  switching back brings them back.
+
+**Form** (`AssignmentFormView.swift`):
+- A Type row: label "Type" and on its right a small segmented `Picker`
+  (`.pickerStyle(.segmented)`, about 200 pt wide) with "Homework" and
+  "Assignment", text only, no icons.
+- Homework: no Details section. The Type row is alone in a header-less
+  section at the top, then Subject, then a "Description" section with a
+  multi-line `TextField(axis: .vertical)` (`lineLimit(4...)`, placeholder
+  "What to do, like pages and questions"), then Due and Reminders. No Content
+  and no To-do list sections. Subject's footer reads "Shown in your list as
+  “English homework”." with the chosen subject, or "Homework is named after
+  its subject, like “Math homework”." with none.
+- Assignment: as before, with the Type row as the second row of Details,
+  under the name.
+- The title reads "New Homework" / "New Assignment" / "Edit Homework" /
+  "Edit Assignment" with the type.
+- Save is enabled for an assignment with a title, and for homework with a
+  subject or a description.
+- A new form starts as Homework, or as the type the list is filtered to.
+  The type is part of the 5-second draft (item 2) but doesn't on its own make
+  the form count as not empty; the description does.
+
+**List** (`AssignmentsView.swift`, `AssignmentRow.swift`):
+- Under the search field, a full-width segmented filter: "All",
+  "Homework", "Assignments". It narrows every section (Overdue, This Week,
+  Later, Completed); empty sections disappear. A filter with nothing in it
+  shows centred secondary text "No homework. Tap + to add some." /
+  "No assignments. Tap + to add one." Search also matches the "English
+  homework" name and the description.
+- Homework row: the plain circle checkbox; a title line with an 8 pt dot in
+  the subject's colour then "English homework" (17 pt regular, one line);
+  under it the description's first non-empty line in 13 pt secondary, one
+  line, truncated. On the right the due date in words: "Today", "Tomorrow",
+  the short weekday ("Thu") up to 6 days ahead, otherwise "Dec 9" (also when
+  late or done), coloured with `urgencyColor`; the time under it if set.
+- Assignment row: the checkbox becomes a ring: a 2.6 pt circle in the
+  subject colour at 25% opacity, with the share of done steps drawn over it
+  in the full colour from 12 o'clock, clockwise, round caps
+  (`Circle().trim(from: 0, to: share).stroke(...).rotationEffect(.degrees(-90))`).
+  Title 17 pt semibold, wrapping. Second line (12 pt secondary): subject
+  capsule, then "Wed, Dec 2" (plus ", 4:30 PM" with a time), then the note,
+  photo and PDF counts. Third line (13 pt secondary, one line): "**2 of 5** ·
+  Next: Find six primary sources" (the count in primary colour, medium
+  weight), "All 5 steps done" when every step is ticked, "No steps yet" with
+  none; hidden once done. On the right, a 50 pt wide centred countdown: the
+  number of calendar days to the due date in 24 pt bold monospaced digits
+  over 11 pt "days" / "day", or "Today" alone at 15 pt semibold, or "3 days
+  late"; coloured with `urgencyColor` (the unit secondary when that's the
+  primary colour). Done: the month-day date in secondary instead.
+- Ticking, the slide to Completed and the DONE stamp (item 14) apply to both
+  kinds.

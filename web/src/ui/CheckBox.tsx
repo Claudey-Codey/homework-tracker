@@ -11,6 +11,7 @@ export function CheckBox({
   tint = "var(--accent)",
   size = 26,
   burst = false,
+  progress,
   disabled = false,
   toggle,
 }: {
@@ -20,6 +21,10 @@ export function CheckBox({
   /// Ticking on fires a ring and a spray of dots instead of the plain pop.
   /// Kept for whole assignments, so to-do steps stay quick.
   burst?: boolean;
+  /// From 0 to 1: draws the empty box as a ring that fills clockwise in the
+  /// tint, for an assignment's ticked-off steps. Without it the box is a
+  /// plain circle.
+  progress?: number;
   /// Ignores taps while the row is mid-animation.
   disabled?: boolean;
   /// Return true if this tick completed the very last outstanding item, which
@@ -72,9 +77,41 @@ export function CheckBox({
     >
       {/* Keyed so the bounce animation restarts on every tap. */}
       <span key={bounce} ref={iconRef} style={{ display: "flex" }}>
-        {isOn ? <CheckCircleFillIcon size={size} /> : <CircleIcon size={size} />}
+        {isOn ? (
+          <CheckCircleFillIcon size={size} />
+        ) : progress !== undefined ? (
+          <ProgressRing size={size} progress={progress} />
+        ) : (
+          <CircleIcon size={size} />
+        )}
       </span>
     </button>
+  );
+}
+
+/// The unticked box of an assignment: a faint ring in the tint with the
+/// finished share of its steps drawn over it from the top.
+function ProgressRing({ size, progress }: { size: number; progress: number }) {
+  const radius = 12;
+  const circumference = 2 * Math.PI * radius;
+  const share = Math.min(1, Math.max(0, progress));
+  return (
+    <svg width={size} height={size} viewBox="0 0 28 28" aria-hidden="true">
+      <circle cx="14" cy="14" r={radius} fill="none" stroke="currentColor" strokeOpacity={0.25} strokeWidth={2.6} />
+      {share > 0 && (
+        <circle
+          cx="14"
+          cy="14"
+          r={radius}
+          fill="none"
+          stroke="currentColor"
+          strokeWidth={2.6}
+          strokeLinecap="round"
+          strokeDasharray={`${circumference * share} ${circumference}`}
+          transform="rotate(-90 14 14)"
+        />
+      )}
+    </svg>
   );
 }
 

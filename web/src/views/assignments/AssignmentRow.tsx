@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { db, isPdf, type Assignment, type Subject } from "../../db";
+import { assignmentDisplayTitle, db, isHomework, isPdf, type Assignment, type Subject } from "../../db";
 import {
   arrive,
   forgetArrival,
@@ -10,12 +10,12 @@ import {
   sendAway,
   slamStamp,
 } from "../../support/completion";
-import { formatMonthDay, formatTime } from "../../support/dates";
-import { urgencyColor } from "../../support/due";
+import { formatMonthDay, formatTime, formatWeekdayMonthDay } from "../../support/dates";
+import { countdown, homeworkDueLabel, urgencyColor } from "../../support/due";
 import { stamped } from "../../support/feedback";
 import { noSubjectHex, withAlpha } from "../../support/theme";
 import { CheckBox } from "../../ui/CheckBox";
-import { ChecklistIcon, NoteIcon, PdfIcon, PhotoIcon } from "../../ui/icons";
+import { NoteIcon, PdfIcon, PhotoIcon } from "../../ui/icons";
 
 /// How long a ticked row shows its tick before it slides off to Completed.
 /// Tapping again within this time takes the tick back.
@@ -29,7 +29,11 @@ export function AssignmentRow({
   subject?: Subject;
 }) {
   const accent = subject?.colorHex ?? noSubjectHex;
-  const doneSteps = assignment.checklist.filter((item) => item.isDone).length;
+  const homework = isHomework(assignment);
+  const title = assignmentDisplayTitle(assignment, subject);
+  const steps = assignment.checklist;
+  const doneSteps = steps.filter((item) => item.isDone).length;
+  const nextStep = steps.find((item) => !item.isDone);
   const noteCount = assignment.notes?.length ?? 0;
   const pdfCount = assignment.images?.filter(isPdf).length ?? 0;
   const imageCount = (assignment.images?.length ?? 0) - pdfCount;
@@ -125,17 +129,94 @@ export function AssignmentRow({
     return true;
   };
 
+  const stampMark = assignment.isDone && stamp !== "waiting" && (
+    <span ref={stampRef} className="done-stamp" aria-hidden="true">
+      DONE
+    </span>
+  );
+
+  // Homework: short and light. A plain circle, the subject's name as the
+  // title, the description on one line under it, and the due date in words.
+  if (homework) {
+    const description = assignment.description?.split("\n").find((line) => line.trim() !== "")?.trim();
+    return (
+      <div
+        ref={rowRef}
+        style={{ position: "relative", display: "flex", alignItems: "center", gap: 12, width: "100%", padding: "10px 0" }}
+      >
+        <span style={{ width: 28, display: "flex", justifyContent: "center" }}>
+          <CheckBox isOn={done} tint={accent} burst disabled={busy || undoing} toggle={toggle} />
+        </span>
+
+        <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 2 }}>
+          <span
+            className="line-clamp-1"
+            style={{
+              textDecoration: done ? "line-through" : undefined,
+              color: done ? "var(--label-2)" : undefined,
+            }}
+          >
+            {subject && (
+              <span
+                aria-hidden="true"
+                style={{
+                  display: "inline-block",
+                  width: 8,
+                  height: 8,
+                  borderRadius: "50%",
+                  background: accent,
+                  marginInlineEnd: 7,
+                  verticalAlign: "middle",
+                  position: "relative",
+                  top: -1,
+                }}
+              />
+            )}
+            <span dir="auto">{title}</span>
+          </span>
+          {description && (
+            <span className="footnote secondary line-clamp-1" dir="auto">
+              {description}
+            </span>
+          )}
+        </div>
+
+        <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 2, flexShrink: 0 }}>
+          <span className="subheadline" style={{ color: urgencyColor(assignment.dueDate, done) }}>
+            {homeworkDueLabel(assignment.dueDate, done)}
+          </span>
+          {assignment.hasTime && <span className="caption2 secondary">{formatTime(assignment.dueDate)}</span>}
+        </div>
+
+        {stampMark}
+      </div>
+    );
+  }
+
+  // An assignment: its steps fill a ring around the checkbox, the next step
+  // is spelled out, and the right counts down the days.
+  const left = countdown(assignment.dueDate);
+  const dueColor = urgencyColor(assignment.dueDate, done);
+
   return (
     <div
       ref={rowRef}
-      style={{ position: "relative", display: "flex", alignItems: "center", gap: 12, width: "100%", padding: "10px 0" }}
+      style={{ position: "relative", display: "flex", alignItems: "center", gap: 12, width: "100%", padding: "12px 0" }}
     >
       <span style={{ width: 28, display: "flex", justifyContent: "center" }}>
-        <CheckBox isOn={done} tint={accent} burst disabled={busy || undoing} toggle={toggle} />
+        <CheckBox
+          isOn={done}
+          tint={accent}
+          burst
+          progress={steps.length > 0 ? doneSteps / steps.length : 0}
+          disabled={busy || undoing}
+          toggle={toggle}
+        />
       </span>
 
-      <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 3 }}>
+      <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 4 }}>
         <span
+          className="headline"
           dir="auto"
           style={{
             textDecoration: done ? "line-through" : undefined,
@@ -143,67 +224,89 @@ export function AssignmentRow({
             overflowWrap: "anywhere",
           }}
         >
-          {assignment.title}
+          {title}
         </span>
 
-        {(subject || assignment.checklist.length > 0 || noteCount > 0 || imageCount > 0 || pdfCount > 0) && (
-          <span style={{ display: "flex", alignItems: "center", gap: 6 }}>
-            {subject && (
-              <span
-                className="caption"
-                dir="auto"
-                style={{
-                  padding: "2px 8px",
-                  borderRadius: 999,
-                  background: withAlpha(accent, 0.18),
-                  color: accent,
-                }}
-              >
-                {subject.name}
-              </span>
-            )}
-            {assignment.checklist.length > 0 && (
-              <span className="caption secondary" style={{ display: "flex", alignItems: "center", gap: 4 }}>
-                <ChecklistIcon size={13} strokeWidth={2.2} />
-                {doneSteps}/{assignment.checklist.length}
-              </span>
-            )}
-            {noteCount > 0 && (
-              <span className="caption secondary" style={{ display: "flex", alignItems: "center", gap: 4 }}>
-                <NoteIcon size={13} strokeWidth={2.2} />
-                {noteCount}
-              </span>
-            )}
-            {imageCount > 0 && (
-              <span className="caption secondary" style={{ display: "flex", alignItems: "center", gap: 4 }}>
-                <PhotoIcon size={13} strokeWidth={2.2} />
-                {imageCount}
-              </span>
-            )}
-            {pdfCount > 0 && (
-              <span className="caption secondary" style={{ display: "flex", alignItems: "center", gap: 4 }}>
-                <PdfIcon size={13} strokeWidth={2.2} />
-                {pdfCount}
-              </span>
+        <span className="caption secondary" style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
+          {subject && (
+            <span
+              dir="auto"
+              style={{ padding: "2px 8px", borderRadius: 999, background: withAlpha(accent, 0.18), color: accent }}
+            >
+              {subject.name}
+            </span>
+          )}
+          <span>
+            {formatWeekdayMonthDay(assignment.dueDate)}
+            {assignment.hasTime && `, ${formatTime(assignment.dueDate)}`}
+          </span>
+          {noteCount > 0 && (
+            <span style={{ display: "flex", alignItems: "center", gap: 4 }}>
+              <NoteIcon size={13} strokeWidth={2.2} />
+              {noteCount}
+            </span>
+          )}
+          {imageCount > 0 && (
+            <span style={{ display: "flex", alignItems: "center", gap: 4 }}>
+              <PhotoIcon size={13} strokeWidth={2.2} />
+              {imageCount}
+            </span>
+          )}
+          {pdfCount > 0 && (
+            <span style={{ display: "flex", alignItems: "center", gap: 4 }}>
+              <PdfIcon size={13} strokeWidth={2.2} />
+              {pdfCount}
+            </span>
+          )}
+        </span>
+
+        {!done && (
+          <span className="footnote secondary line-clamp-1" dir="auto">
+            {steps.length === 0 ? (
+              "No steps yet"
+            ) : nextStep ? (
+              <>
+                <span style={{ color: "var(--label)", fontWeight: 500 }}>
+                  {doneSteps} of {steps.length}
+                </span>
+                {" · Next: "}
+                {nextStep.text}
+              </>
+            ) : (
+              `All ${steps.length} steps done`
             )}
           </span>
         )}
       </div>
 
-      <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 2 }}>
-        <span className="subheadline" style={{ color: urgencyColor(assignment.dueDate, done) }}>
+      {done ? (
+        <span className="subheadline" style={{ color: "var(--label-2)", flexShrink: 0 }}>
           {formatMonthDay(assignment.dueDate)}
         </span>
-        {assignment.hasTime && (
-          <span className="caption2 secondary">{formatTime(assignment.dueDate)}</span>
-        )}
-      </div>
-
-      {assignment.isDone && stamp !== "waiting" && (
-        <span ref={stampRef} className="done-stamp" aria-hidden="true">
-          DONE
-        </span>
+      ) : (
+        <div
+          style={{ width: 50, display: "flex", flexDirection: "column", alignItems: "center", flexShrink: 0, color: dueColor }}
+          aria-label={left.count === null ? "Due today" : `${left.count} ${left.unit}`}
+        >
+          {left.count !== null && (
+            <span style={{ fontSize: 24, fontWeight: 700, lineHeight: "26px", fontVariantNumeric: "tabular-nums" }}>
+              {left.count}
+            </span>
+          )}
+          <span
+            style={{
+              fontSize: left.count === null ? 15 : 11,
+              fontWeight: left.count === null ? 600 : 500,
+              color: dueColor === "var(--label)" ? "var(--label-2)" : undefined,
+              whiteSpace: "nowrap",
+            }}
+          >
+            {left.unit}
+          </span>
+        </div>
       )}
+
+      {stampMark}
     </div>
   );
 }

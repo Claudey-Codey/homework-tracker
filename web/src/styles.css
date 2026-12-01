@@ -753,6 +753,34 @@ button.cell {
   font-weight: 600;
 }
 
+.segmented.compact {
+  width: 200px;
+  flex-shrink: 0;
+}
+
+.segmented.compact button {
+  height: 28px;
+  font-size: 13px;
+}
+
+/* The All / Homework / Assignments filter above the Assignments list. */
+.list-filter {
+  margin-bottom: 22px;
+}
+
+/* A multi-line text field filling a Form row, like a TextField(axis: .vertical). */
+.cell textarea.field {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  padding: 15px 0;
+  font-size: 17px;
+  line-height: 22px;
+  resize: none;
+}
+
 /* An exam's score out of 100, coloured by the row (green, orange or red). A
    fixed width, so the scores line up from row to row whether they have one,
    two or three digits, and so the box around a 100 is the same size on

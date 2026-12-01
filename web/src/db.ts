@@ -66,9 +66,19 @@ export const isPdf = (attachment: ImageAttachment) => attachment.type === "appli
 
 export const imageKey = (id: string) => `image:${id}`;
 
+/// Homework is short work for the next lessons: no title of its own (it's
+/// named after its subject), a plain description, no notes, files or steps.
+/// An assignment is a bigger piece of work with all of those.
+export type AssignmentKind = "homework" | "assignment";
+
 export interface Assignment {
   id: string;
+  /// Empty for homework, which is named after its subject instead.
   title: string;
+  /// Missing on items saved before homework existed; they're assignments.
+  kind?: AssignmentKind;
+  /// What the homework asks for. Only homework shows it.
+  description?: string;
   /// Milliseconds since 1970. When `hasTime` is false only the date matters
   /// and the time is normalized to the end of the day.
   dueDate: number;
@@ -83,6 +93,15 @@ export interface Assignment {
   images?: ImageAttachment[];
   reminders: Reminder[];
   createdAt: number;
+}
+
+export const isHomework = (assignment: Assignment) => assignment.kind === "homework";
+
+/// What an item is called in the list: an assignment's own title, or for
+/// homework its subject's name plus "homework" ("English homework").
+export function assignmentDisplayTitle(assignment: Assignment, subject?: Subject): string {
+  if (!isHomework(assignment)) return assignment.title;
+  return subject ? `${subject.name} homework` : "Homework";
 }
 
 export interface Exam {

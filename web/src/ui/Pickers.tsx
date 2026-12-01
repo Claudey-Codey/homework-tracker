@@ -123,14 +123,20 @@ export function Segmented<T extends string>({
   value,
   options,
   onChange,
+  compact = false,
+  label,
 }: {
   value: T;
   options: { value: T; label: ReactNode }[];
   onChange: (value: T) => void;
+  /// A smaller control that sits on the right of a row instead of filling it.
+  compact?: boolean;
+  /// What the choice is, for VoiceOver.
+  label?: string;
 }) {
   const index = Math.max(0, options.findIndex((option) => option.value === value));
   return (
-    <div className="segmented" role="radiogroup">
+    <div className={compact ? "segmented compact" : "segmented"} role="radiogroup" aria-label={label}>
       <span
         className="segmented-thumb"
         style={{

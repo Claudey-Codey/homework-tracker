@@ -1,6 +1,6 @@
 import { useLiveQuery } from "dexie-react-hooks";
 import { useState } from "react";
-import { db, deleteAssignment, type Assignment } from "../../db";
+import { assignmentDisplayTitle, db, deleteAssignment, type Assignment, type AssignmentKind } from "../../db";
 import { markArrival } from "../../support/completion";
 import { dueSection, dueSections } from "../../support/due";
 import { ContentUnavailable } from "../../ui/ContentUnavailable";
@@ -8,27 +8,38 @@ import { GlassButton } from "../../ui/GlassButton";
 import { CheckIcon, ChecklistIcon, emptyIconProps, PlusIcon, TrashIcon, UndoIcon } from "../../ui/icons";
 import { List, Section } from "../../ui/List";
 import { Screen } from "../../ui/NavStack";
+import { Segmented } from "../../ui/Pickers";
 import { Sheet } from "../../ui/Sheet";
 import { SwipeRow } from "../../ui/SwipeRow";
 import { useSubjectMap } from "../useSubjects";
 import { AssignmentForm } from "./AssignmentForm";
 import { AssignmentRow } from "./AssignmentRow";
 
-/// The assignments dashboard: everything you have to hand in, grouped by urgency.
+type Filter = "all" | AssignmentKind;
+
+const filterOptions: { value: Filter; label: string }[] = [
+  { value: "all", label: "All" },
+  { value: "homework", label: "Homework" },
+  { value: "assignment", label: "Assignments" },
+];
+
+/// The assignments dashboard: everything you have to hand in, homework and
+/// assignments together, grouped by urgency. The filter narrows it to one kind.
 export function AssignmentsView() {
   const assignments = useLiveQuery(() => db.assignments.orderBy("dueDate").toArray(), [], undefined);
   const subjects = useSubjectMap();
   const [showingAdd, setShowingAdd] = useState(false);
   const [editing, setEditing] = useState<Assignment | null>(null);
   const [search, setSearch] = useState("");
+  const [filter, setFilter] = useState<Filter>("all");
 
   const query = search.trim().toLocaleLowerCase();
   const filtered = (assignments ?? []).filter((assignment) => {
+    if (filter !== "all" && (assignment.kind ?? "assignment") !== filter) return false;
     if (!query) return true;
-    const subjectName = assignment.subjectId ? subjects.get(assignment.subjectId)?.name ?? "" : "";
-    return (
-      assignment.title.toLocaleLowerCase().includes(query) ||
-      subjectName.toLocaleLowerCase().includes(query)
+    const subject = assignment.subjectId ? subjects.get(assignment.subjectId) : undefined;
+    return [assignmentDisplayTitle(assignment, subject), subject?.name ?? "", assignment.description ?? ""].some(
+      (text) => text.toLocaleLowerCase().includes(query),
     );
   });
 
@@ -41,7 +52,7 @@ export function AssignmentsView() {
       plain={isEmpty}
       search={isEmpty ? undefined : { value: search, onChange: setSearch }}
       trailing={
-        <GlassButton onClick={() => setShowingAdd(true)} label="Add Assignment">
+        <GlassButton onClick={() => setShowingAdd(true)} label="Add">
           <PlusIcon size={24} strokeWidth={2} />
         </GlassButton>
       }
@@ -56,6 +67,16 @@ export function AssignmentsView() {
       }
     >
       <List>
+        {!isEmpty && (
+          <div className="list-filter">
+            <Segmented label="Show" value={filter} options={filterOptions} onChange={setFilter} />
+          </div>
+        )}
+        {!isEmpty && filter !== "all" && !query && filtered.length === 0 && (
+          <p className="section-footer" style={{ textAlign: "center", paddingTop: 24 }}>
+            {filter === "homework" ? "No homework. Tap + to add some." : "No assignments. Tap + to add one."}
+          </p>
+        )}
         {dueSections.map((section) => {
           const items = filtered.filter((assignment) => dueSection(assignment) === section.id);
           if (items.length === 0) return null;
@@ -99,7 +120,7 @@ export function AssignmentsView() {
       </List>
 
       <Sheet item={showingAdd} onClose={() => setShowingAdd(false)}>
-        {() => <AssignmentForm />}
+        {() => <AssignmentForm initialKind={filter === "assignment" ? "assignment" : "homework"} />}
       </Sheet>
       <Sheet item={editing} onClose={() => setEditing(null)}>
         {(assignment) => <AssignmentForm assignment={assignment} />}
