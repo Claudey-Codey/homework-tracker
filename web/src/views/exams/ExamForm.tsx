@@ -5,10 +5,15 @@ import { newId } from "../../support/id";
 import { useKeepDraft, useRestoredDraft } from "../../support/formDraft";
 import { commitImages, type DraftImage } from "../../support/images";
 import { GlassButton } from "../../ui/GlassButton";
-import { List, Row, Section } from "../../ui/List";
+import { ButtonRow, List, Row, Section } from "../../ui/List";
 import { DateRow, MenuPickerRow, TimeRow } from "../../ui/Pickers";
 import { SheetBody, SheetNav, useDismiss } from "../../ui/Sheet";
+import { ComposeIcon, ChevronRightIcon } from "../../ui/icons";
 import { ToggleRow } from "../../ui/Toggle";
+import { celebratePerfectScore } from "../../support/celebration";
+import { scoreColor } from "../../support/due";
+import { perfectScore } from "../../support/feedback";
+import { ScorePrompt } from "./ScorePrompt";
 import { finalizeNotes, NotesSection, type DraftNote } from "../NotesSection";
 import { ReminderSection } from "../ReminderEditor";
 import { RestoredDraftBanner } from "../RestoredDraftBanner";
@@ -71,6 +76,21 @@ function ExamFormBody({ exam, onReset }: { exam?: Exam; onReset: () => void }) {
       notes.length === 0 &&
       images.length === 0,
   });
+
+  /// The score's digits while its prompt is open, null while it's closed.
+  const [scorePrompt, setScorePrompt] = useState<string | null>(null);
+  /// Counts saves from the prompt, to replay the score's pop each time.
+  const [scorePops, setScorePops] = useState(0);
+
+  /// A 100 gets the party: confetti and a plane towing "Yay!!".
+  const saveScore = (value: string) => {
+    setScore(value);
+    setScorePops((n) => n + 1);
+    if (value === "100") {
+      perfectScore();
+      celebratePerfectScore();
+    }
+  };
 
   const reset = () => {
     discard();
@@ -137,19 +157,36 @@ function ExamFormBody({ exam, onReset }: { exam?: Exam; onReset: () => void }) {
 
           <Section
             header="Score"
-            footer="Out of 100. Shown on the exam in the Exams list. Leave it empty until you get your result."
+            footer={
+              score === ""
+                ? "Out of 100. Shown on the exam in the Exams list."
+                : "Tap to change or remove the score."
+            }
           >
-            <Row>
-              <TextField
-                placeholder="e.g. 88"
-                aria-label="Score"
-                inputMode="numeric"
-                value={score}
-                onChange={(event) => setScore(scoreInput(event.target.value, score))}
-                enterKeyHint="done"
+            {score === "" ? (
+              <ButtonRow
+                icon={<ComposeIcon size={20} />}
+                label="Enter Score"
+                onClick={() => setScorePrompt(score)}
               />
-              <span className="secondary">/ 100</span>
-            </Row>
+            ) : (
+              <Row onClick={() => setScorePrompt(score)}>
+                <span className="cell-label">Score</span>
+                <span className="cell-value">
+                  {/* Keyed by each save, so the pop plays again. */}
+                  <span
+                    key={scorePops}
+                    className={`score-mark${score === "100" ? " perfect" : ""}${scorePops > 0 ? " pop" : ""}`}
+                    style={{ color: scoreColor(Number(score)) }}
+                    aria-label={`${score} out of 100`}
+                  >
+                    {score}
+                  </span>
+                  <span aria-hidden="true">/ 100</span>
+                  <ChevronRightIcon size={17} strokeWidth={2.4} className="chevron" />
+                </span>
+              </Row>
+            )}
           </Section>
 
           <NotesSection
@@ -164,13 +201,7 @@ function ExamFormBody({ exam, onReset }: { exam?: Exam; onReset: () => void }) {
           <ReminderSection reminders={reminders} onChange={setReminders} />
         </List>
       </SheetBody>
+      <ScorePrompt initialValue={scorePrompt} onSave={saveScore} onClose={() => setScorePrompt(null)} />
     </>
   );
-}
-
-/// Keeps the score field to a whole number from 0 to 100: anything but
-/// digits is dropped, and a keystroke that would go past 100 is ignored.
-function scoreInput(typed: string, previous: string): string {
-  const digits = typed.replace(/\D/g, "").replace(/^0+(?=\d)/, "");
-  return digits === "" || Number(digits) <= 100 ? digits : previous;
 }

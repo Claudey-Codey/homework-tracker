@@ -575,3 +575,69 @@ Web: `Section`'s `isExpanded` / `onToggle` / `collapsedDetail` in
   burst and the delayed save (item 14), and lets it go if the tick is taken
   back, and the arriving row reports when its stamp has landed,
   through the same shared object that marks arriving IDs.
+
+### 17. Enter Score button, and a party for 100
+
+Web: `views/exams/ScorePrompt.tsx`, the Score section in
+`views/exams/ExamForm.tsx`, `support/celebration.ts`, `perfectScore` in
+`support/feedback.ts`, `.score-mark.pop`, `.score-field` and
+`canvas.celebration` in `styles.css`.
+
+This replaces the form part of item 6 (the score's model, colours and Exams
+row are unchanged).
+
+- New and Edit Exam forms no longer have a score text field. With no score,
+  the Score section has one accent row: `square.and.pencil` and "Enter
+  Score", footer "Out of 100. Shown on the exam in the Exams list."
+- With a score, the row reads "Score" on the left and on the right the score
+  in its colour (`scoreColor(for:)`, 17 pt bold, monospaced digits, green
+  box for 100, as on the Exams row), then secondary "/ 100" and a chevron.
+  Footer: "Tap to change or remove the score."
+- Tapping either row opens an `.alert` with a `TextField` (placeholder
+  "e.g. 88", `.keyboardType(.numberPad)`, "/ 100" after it), Cancel and Save.
+  Title "Enter Score" with message "Out of 100.", or, with a score, "Change
+  Score" with "Clear it to remove the score." and the field filled in. Same
+  digit filter as item 6. A new score's Save is disabled while the field is
+  empty; changing one, saving it empty removes the score.
+- The score is stored only when the form is saved, as before, and is still
+  part of the New Exam draft (item 2).
+- After each Save in the alert the number pops in: scale 0.2 → 1.35 → 1
+  (0.5 s spring).
+- **Saving 100 sets off a celebration** over the whole screen (an overlay
+  above the sheet, `.allowsHitTesting(false)`, so taps go through and it keeps
+  playing if the sheet closes):
+  - The `complete` sound and a building haptic (`Feedback.perfectScore()` in
+    `Support/Feedback.swift`: a `.success` notification). Behind the Sounds &
+    Haptics setting like the others.
+  - 0.1 s: two confetti cannons, 110 pieces each, from the bottom left and
+    bottom right corners (94% down), shooting up and inward at 58–82° from
+    horizontal, 820–1350 pt/s scaled by screen height / 760. Pieces are
+    7–11 × 4–7 pt rectangles, 3–4 × 12–16 pt strips (about 30%) and
+    circles (about 18%), in the first nine subject palette colours. They slow
+    quickly in the air (velocity × 0.28 per second while rising, gravity 1500
+    pt/s²), then fall at their own 80–150 pt/s, swaying ±38 pt/s, spinning
+    and flipping (scale Y by cos of a phase turning 6–14 rad/s).
+  - 0.4 s: a shower of 150 more from 10–260 pt above the top edge.
+  - 0.5 s: a **Cessna 172** flies across the top, left to right, in 5.2 s,
+    about 130 pt long on a 390 pt screen, its top at 15.5% of the height
+    (at least 110 pt), rising 14 pt and bobbing ±5 pt with a slight pitch.
+    Side view, nose right: white with a blue band and red pinstripe sweeping
+    up to the tail, high wing on the cabin roof with a strut, dark windshield
+    and two side windows, fin with a blue band, fixed tricycle gear with
+    wheel pants, red spinner and a spinning propeller (a grey blur disc and a
+    blade whose length follows cos(t × 55)).
+  - It tows a white banner 150 × 40 (in the plane's units, plane = 100 long)
+    on two lines from the tail to a grey pole at the banner's front, 30 units
+    behind the tail. Red bands top and bottom and " Yay!! " in 25 pt heavy
+    rounded `#FF2D55`. It waves: vertical slices offset by sin(d × 0.075 −
+    t × 9) × (0.4 + 5.5 × d / 150), d being the distance from the pole, with
+    light shading on the slopes.
+  - Half the confetti is drawn in front of the plane, half behind.
+  - It ends when the plane is gone and the last piece has fallen off screen.
+- Saving 100 again plays it again. Other scores just pop.
+- With Reduce Motion on, there is no confetti, plane or pop; the sound and
+  haptic still play.
+- iOS: a `Canvas` inside `TimelineView(.animation)` in a new
+  `Views/Components/PerfectScoreCelebration.swift`, shown from an overlay on
+  the root view through a small shared `@Observable` (call `start()` from
+  `ExamFormView.swift`), and the Score section in `ExamFormView.swift`.

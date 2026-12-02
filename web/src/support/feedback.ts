@@ -109,3 +109,11 @@ export function stamped() {
   if (!isEnabled()) return;
   haptic(14);
 }
+
+/// A perfect exam score: the fanfare sound and a longer, building buzz,
+/// under the confetti.
+export function perfectScore() {
+  if (!isEnabled()) return;
+  play("complete");
+  haptic([12, 60, 18, 60, 30]);
+}
