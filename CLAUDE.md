@@ -682,3 +682,34 @@ and celebration unchanged.
 - The DONE stamp (item 14) on a scored row moves left so it doesn't cover
   the score: centred at 47% of the row's width instead of 62%.
 - Backups include the score automatically, as part of the assignment.
+
+### 19. Scored assignments show in the Exams list
+
+Web: `ExamsView`, `ScoredAssignmentRow` and `ScoreBoardRow` in
+`views/exams/ExamsView.tsx`.
+
+Port item 18 first.
+
+- The Exams list also shows every assignment that has a score (item 18),
+  mixed in with the exams in one list sorted by date (an assignment's due
+  date). Homework never shows, and an assignment without a score doesn't
+  either. Clearing its score, or switching it to Homework, takes it out of
+  the list; whether it's done doesn't matter.
+- Its row is laid out exactly like an exam's row: the subject's colour bar,
+  the assignment's title (17 pt semibold), the note, photo and PDF counts,
+  the score in its colour (green box for 100) and the date in secondary
+  grey, with the time under it if set. The caption under the title reads
+  "Assignment · History" (subject name after a middle dot), or just
+  "Assignment" with no subject, so it can't be taken for an exam.
+- Tapping it opens Edit Assignment (the same sheet as in the Assignments
+  list), not the exam form. Swipe to Delete deletes the assignment, as in
+  the Assignments list.
+- The "No Exams" empty state shows only when there are no exams and no
+  scored assignments.
+- iOS (`Views/Exams/ExamsView.swift`): add a second `@Query` of assignments
+  and filter it to `score != nil && !isHomework` (filter in Swift; a
+  `#Predicate` on the optional `kind` is fiddly). Merge both into one array
+  of an enum (`case exam(Exam)`, `case assignment(Assignment)`) sorted by
+  date, and draw each with a shared row view taking title, caption, subject,
+  counts, score, date and `hasTime`. Present `AssignmentFormView` in its own
+  `.sheet(item:)` for assignment rows.
