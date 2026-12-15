@@ -92,6 +92,10 @@ export interface Assignment {
   /// Attached pictures and PDFs. Missing on records from before images existed.
   images?: ImageAttachment[];
   reminders: Reminder[];
+  /// The mark it got out of 100, a whole number from 0 to 100, as on an
+  /// exam. Missing means no score yet. Only assignments show it; switching
+  /// one to homework keeps it hidden, like the notes and steps.
+  score?: number;
   createdAt: number;
 }
 

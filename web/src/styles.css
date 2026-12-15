@@ -1030,6 +1030,12 @@ canvas.celebration {
   transform: translate(-50%, -50%) rotate(-12deg);
 }
 
+/* An assignment with a score keeps the score in view: the stamp lands
+   further left, over the title, instead of on top of the number. */
+.done-stamp.beside-score {
+  left: 47%;
+}
+
 .stamp-dust {
   position: absolute;
   border-radius: 50%;

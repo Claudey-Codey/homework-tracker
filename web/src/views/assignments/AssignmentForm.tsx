@@ -16,6 +16,7 @@ import { ToggleRow } from "../../ui/Toggle";
 import { finalizeNotes, NotesSection, type DraftNote } from "../NotesSection";
 import { ReminderSection } from "../ReminderEditor";
 import { RestoredDraftBanner } from "../RestoredDraftBanner";
+import { ScoreSection } from "../ScoreSection";
 import { subjectOptions, useSubjects } from "../useSubjects";
 import { TextArea, TextField } from "../../ui/TextField";
 
@@ -35,6 +36,8 @@ type AssignmentDraft = {
   newStep: string;
   notes: DraftNote[];
   images: DraftImage[];
+  /// The score's digits, "" for none.
+  score: string;
 };
 
 const draftKey = "new-assignment";
@@ -98,12 +101,15 @@ function AssignmentFormBody({
   const [newStep, setNewStep] = useState(draft?.newStep ?? "");
   const [notes, setNotes] = useState<DraftNote[]>(draft?.notes ?? assignment?.notes ?? []);
   const [images, setImages] = useState<DraftImage[]>(draft?.images ?? assignment?.images ?? []);
+  const [score, setScore] = useState(
+    () => draft?.score ?? (assignment?.score === undefined ? "" : String(assignment.score)),
+  );
 
   const { showReset, discard } = useKeepDraft<AssignmentDraft>({
     key: draftKey,
     enabled: !assignment,
     restored: draft,
-    values: { kind, title, description, dueDate, hasTime, subjectId, reminders, checklist, newStep, notes, images },
+    values: { kind, title, description, dueDate, hasTime, subjectId, reminders, checklist, newStep, notes, images, score },
     // The type alone isn't something entered: + picks it from the filter.
     isEmpty:
       isBlank(title) &&
@@ -115,7 +121,8 @@ function AssignmentFormBody({
       checklist.every((item) => isBlank(item.text)) &&
       isBlank(newStep) &&
       notes.length === 0 &&
-      images.length === 0,
+      images.length === 0 &&
+      score === "",
   });
 
   const reset = () => {
@@ -215,6 +222,7 @@ function AssignmentFormBody({
       notes: finalizeNotes(notes, assignment?.notes),
       images: savedImages,
       reminders,
+      score: score === "" ? undefined : Number(score),
       createdAt: assignment?.createdAt ?? Date.now(),
     });
     discard();
@@ -294,6 +302,12 @@ function AssignmentFormBody({
             </Section>
           ) : (
             <>
+              <ScoreSection
+                value={score}
+                onChange={setScore}
+                emptyFooter="Out of 100. Shown on the assignment in the Assignments list."
+              />
+
               <NotesSection
                 header="Content"
                 emptyFooter="Optional. Write down what the assignment asks for, or anything you need to remember."

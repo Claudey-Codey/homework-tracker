@@ -13,7 +13,7 @@ import {
   takeArrival,
 } from "../../support/completion";
 import { formatMonthDay, formatTime, formatWeekdayMonthDay } from "../../support/dates";
-import { countdown, homeworkDueLabel, urgencyColor } from "../../support/due";
+import { countdown, homeworkDueLabel, scoreColor, urgencyColor } from "../../support/due";
 import { stamped } from "../../support/feedback";
 import { noSubjectHex, withAlpha } from "../../support/theme";
 import { CheckBox } from "../../ui/CheckBox";
@@ -140,7 +140,11 @@ export function AssignmentRow({
   };
 
   const stampMark = assignment.isDone && stamp !== "waiting" && (
-    <span ref={stampRef} className="done-stamp" aria-hidden="true">
+    <span
+      ref={stampRef}
+      className={!homework && assignment.score !== undefined ? "done-stamp beside-score" : "done-stamp"}
+      aria-hidden="true"
+    >
       DONE
     </span>
   );
@@ -288,6 +292,18 @@ export function AssignmentRow({
           </span>
         )}
       </div>
+
+      {/* The score, as on an exam's row: coloured by how well it went, and
+          a perfect 100 in a light green box. */}
+      {assignment.score !== undefined && (
+        <span
+          className={assignment.score === 100 ? "score-mark perfect" : "score-mark"}
+          style={{ color: scoreColor(assignment.score) }}
+          aria-label={`Score: ${assignment.score} out of 100`}
+        >
+          {assignment.score}
+        </span>
+      )}
 
       {done ? (
         <span className="subheadline" style={{ color: "var(--label-2)", flexShrink: 0 }}>

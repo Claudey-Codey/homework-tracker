@@ -5,15 +5,11 @@ import { newId } from "../../support/id";
 import { useKeepDraft, useRestoredDraft } from "../../support/formDraft";
 import { commitImages, type DraftImage } from "../../support/images";
 import { GlassButton } from "../../ui/GlassButton";
-import { ButtonRow, List, Row, Section } from "../../ui/List";
+import { List, Row, Section } from "../../ui/List";
 import { DateRow, MenuPickerRow, TimeRow } from "../../ui/Pickers";
 import { SheetBody, SheetNav, useDismiss } from "../../ui/Sheet";
-import { ComposeIcon, ChevronRightIcon } from "../../ui/icons";
 import { ToggleRow } from "../../ui/Toggle";
-import { celebratePerfectScore } from "../../support/celebration";
-import { scoreColor } from "../../support/due";
-import { perfectScore } from "../../support/feedback";
-import { ScorePrompt } from "./ScorePrompt";
+import { ScoreSection } from "../ScoreSection";
 import { finalizeNotes, NotesSection, type DraftNote } from "../NotesSection";
 import { ReminderSection } from "../ReminderEditor";
 import { RestoredDraftBanner } from "../RestoredDraftBanner";
@@ -76,21 +72,6 @@ function ExamFormBody({ exam, onReset }: { exam?: Exam; onReset: () => void }) {
       notes.length === 0 &&
       images.length === 0,
   });
-
-  /// The score's digits while its prompt is open, null while it's closed.
-  const [scorePrompt, setScorePrompt] = useState<string | null>(null);
-  /// Counts saves from the prompt, to replay the score's pop each time.
-  const [scorePops, setScorePops] = useState(0);
-
-  /// A 100 gets the party: confetti and a plane towing "Yay!!".
-  const saveScore = (value: string) => {
-    setScore(value);
-    setScorePops((n) => n + 1);
-    if (value === "100") {
-      perfectScore();
-      celebratePerfectScore();
-    }
-  };
 
   const reset = () => {
     discard();
@@ -155,39 +136,11 @@ function ExamFormBody({ exam, onReset }: { exam?: Exam; onReset: () => void }) {
             {hasTime && <TimeRow label="Time" value={date} onChange={setDate} />}
           </Section>
 
-          <Section
-            header="Score"
-            footer={
-              score === ""
-                ? "Out of 100. Shown on the exam in the Exams list."
-                : "Tap to change or remove the score."
-            }
-          >
-            {score === "" ? (
-              <ButtonRow
-                icon={<ComposeIcon size={20} />}
-                label="Enter Score"
-                onClick={() => setScorePrompt(score)}
-              />
-            ) : (
-              <Row onClick={() => setScorePrompt(score)}>
-                <span className="cell-label">Score</span>
-                <span className="cell-value">
-                  {/* Keyed by each save, so the pop plays again. */}
-                  <span
-                    key={scorePops}
-                    className={`score-mark${score === "100" ? " perfect" : ""}${scorePops > 0 ? " pop" : ""}`}
-                    style={{ color: scoreColor(Number(score)) }}
-                    aria-label={`${score} out of 100`}
-                  >
-                    {score}
-                  </span>
-                  <span aria-hidden="true">/ 100</span>
-                  <ChevronRightIcon size={17} strokeWidth={2.4} className="chevron" />
-                </span>
-              </Row>
-            )}
-          </Section>
+          <ScoreSection
+            value={score}
+            onChange={setScore}
+            emptyFooter="Out of 100. Shown on the exam in the Exams list."
+          />
 
           <NotesSection
             header="Study material"
@@ -201,7 +154,6 @@ function ExamFormBody({ exam, onReset }: { exam?: Exam; onReset: () => void }) {
           <ReminderSection reminders={reminders} onChange={setReminders} />
         </List>
       </SheetBody>
-      <ScorePrompt initialValue={scorePrompt} onSave={saveScore} onClose={() => setScorePrompt(null)} />
     </>
   );
 }

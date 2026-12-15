@@ -44,6 +44,7 @@ When the user asks to update the iOS app:
 |---|---|
 | `db.ts` | `Models/*.swift`, `TaskMngApp.swift` |
 | `views/NotesSection.tsx` | `Views/Components/NotesSection.swift` |
+| `views/ScoreSection.tsx` | `Views/Components/ScoreSection.swift` |
 | `views/scanner/DocumentScanner.tsx`, `support/scan/*` | `Views/Components/CaptureViews.swift` (VisionKit's scanner) |
 | `support/images.ts` (file sorting, names) | `Support/AttachmentImport.swift`, `Views/Components/Drafts.swift` |
 | `views/assignments/AssignmentForm.tsx` | `Views/Assignments/AssignmentFormView.swift` |
@@ -578,8 +579,8 @@ Web: `Section`'s `isExpanded` / `onToggle` / `collapsedDetail` in
 
 ### 17. Enter Score button, and a party for 100
 
-Web: `views/exams/ScorePrompt.tsx`, the Score section in
-`views/exams/ExamForm.tsx`, `support/celebration.ts`, `perfectScore` in
+Web: `ScorePrompt` and `ScoreSection` in `views/ScoreSection.tsx` (shared
+with assignments since item 18), used by `views/exams/ExamForm.tsx`, `support/celebration.ts`, `perfectScore` in
 `support/feedback.ts`, `.score-mark.pop`, `.score-field` and
 `canvas.celebration` in `styles.css`.
 
@@ -641,3 +642,43 @@ row are unchanged).
   `Views/Components/PerfectScoreCelebration.swift`, shown from an overlay on
   the root view through a small shared `@Observable` (call `start()` from
   `ExamFormView.swift`), and the Score section in `ExamFormView.swift`.
+
+### 18. Assignments get a score too
+
+Web: `Assignment.score` in `db.ts`, `ScoreSection` in
+`views/ScoreSection.tsx` (now shared by both forms), `AssignmentForm.tsx`,
+`AssignmentRow.tsx`, `.done-stamp.beside-score` in `styles.css`.
+
+Port items 6 and 17 first: this reuses their score, colours, prompt, pop
+and celebration unchanged.
+
+- An assignment has an optional score out of 100, a whole number from 0 to
+  100, like an exam. iOS: add `var score: Int?` to the `Assignment` model
+  (optional, so existing stores migrate).
+- Only assignments have one, not homework. The New/Edit form shows a Score
+  section for the Assignment type only, between Subject and Content. It is
+  the same section as on the exam form (item 17): "Enter Score" button,
+  then the score row once there is one, the same alert, the pop, and the
+  celebration for 100. Its empty footer reads "Out of 100. Shown on the
+  assignment in the Assignments list." (with a score: "Tap to change or
+  remove the score.", as on exams).
+- Switching an assignment to Homework hides the section but keeps the score,
+  like notes and steps; switching back shows it again. Homework rows never
+  show a score.
+- On Save an empty score stores `nil`. The score is part of the New
+  Assignment 5-second draft (item 2), and a score alone makes the form count
+  as not empty.
+- iOS: move item 17's Score section out of `ExamFormView.swift` into a new
+  `Views/Components/ScoreSection.swift` taking a `Binding<String>` for the
+  digits and the empty footer text, and use it in both
+  `ExamFormView.swift` and `AssignmentFormView.swift`.
+- Assignment row (`AssignmentRow.swift`, not homework): with a score, the
+  score mark sits just left of the right-hand column, vertically centred,
+  exactly like the Exams row (16 pt bold, monospaced digits, 40 × 26 pt slot,
+  `scoreColor(for:)`, light green box for 100, accessibility label "Score: 92
+  out of 100"). It shows whether or not the assignment is done: before the
+  countdown while open, before the grey date once done. Without a score
+  nothing is shown. The countdown and date keep their colours.
+- The DONE stamp (item 14) on a scored row moves left so it doesn't cover
+  the score: centred at 47% of the row's width instead of 62%.
+- Backups include the score automatically, as part of the assignment.
