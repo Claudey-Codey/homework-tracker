@@ -1,8 +1,8 @@
 import { subjectPalette } from "./theme";
 
-/// The party for a perfect exam score: confetti cannons from both bottom
-/// corners, a shower from the top, and a Cessna 172 crossing the top of the
-/// screen towing a waving "Yay!!" banner.
+/// The party for a top score: confetti cannons from both bottom corners and
+/// a shower from the top for 95 and up, and for a perfect 100 also a Cessna
+/// 172 crossing the top of the screen towing a waving "Yay!!" banner.
 ///
 /// It draws on its own full-screen canvas on top of everything, so it keeps
 /// going if the exam's sheet closes underneath it, and it ignores taps, so
@@ -52,18 +52,28 @@ let height = 0;
 let dpr = 1;
 let pieces: Piece[] = [];
 let plane: { start: number } | null = null;
+/// Keeps the loop alive until the confetti has been fired: without the
+/// plane, nothing else is on screen until the cannons go off.
+let holdUntil = 0;
 let running = false;
 let lastFrame = 0;
 let bannerArt: { scale: number; canvas: HTMLCanvasElement } | null = null;
 const timers: number[] = [];
 
-export function celebratePerfectScore() {
+/// Scores from this up get the confetti.
+export const celebratedScore = 95;
+
+/// Plays the party for `score`: nothing below 95, confetti from 95, and the
+/// plane as well for 100.
+export function celebrateScore(score: number) {
+  if (score < celebratedScore) return;
   if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
   setUp();
   timers.push(window.setTimeout(() => cannon(1), cannonDelay));
   timers.push(window.setTimeout(() => cannon(-1), cannonDelay));
   timers.push(window.setTimeout(shower, showerDelay));
-  plane = { start: performance.now() + planeDelay };
+  holdUntil = Math.max(holdUntil, performance.now() + showerDelay + 100);
+  if (score === 100) plane = { start: performance.now() + planeDelay };
   if (!running) {
     running = true;
     lastFrame = performance.now();
@@ -90,6 +100,7 @@ function tearDown() {
   ctx = null;
   pieces = [];
   plane = null;
+  holdUntil = 0;
   running = false;
   bannerArt = null;
   timers.splice(0).forEach((timer) => window.clearTimeout(timer));
@@ -411,9 +422,7 @@ function frame(now: number) {
   if (plane && !drawPlane(c, now, plane.start)) plane = null;
   for (const piece of pieces) if (piece.front) drawPiece(c, piece);
 
-  // The plane is set at the start and outlasts the confetti timers, so the
-  // loop can't end before the confetti has been fired.
-  if (pieces.length > 0 || plane) {
+  if (pieces.length > 0 || plane || now < holdUntil) {
     requestAnimationFrame(frame);
   } else {
     tearDown();

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { createPortal } from "react-dom";
-import { celebratePerfectScore } from "../support/celebration";
+import { celebratedScore, celebrateScore } from "../support/celebration";
 import { scoreColor } from "../support/due";
 import { perfectScore } from "../support/feedback";
 import { ButtonRow, Row, Section } from "../ui/List";
@@ -9,8 +9,8 @@ import { ChevronRightIcon, ComposeIcon } from "../ui/icons";
 /// The Score section of the exam and assignment forms: an Enter Score
 /// button until there's a score, then the score itself, which reopens the
 /// prompt to change or remove it. The score only lives in the form's state
-/// (`value`, its digits or "") until the form is saved. Saving 100 in the
-/// prompt sets off the party: confetti and a plane towing "Yay!!".
+/// (`value`, its digits or "") until the form is saved. Saving 95 or more in
+/// the prompt sets off confetti, and 100 adds a plane towing "Yay!!".
 export function ScoreSection({
   value,
   onChange,
@@ -29,9 +29,9 @@ export function ScoreSection({
   const save = (next: string) => {
     onChange(next);
     setPops((n) => n + 1);
-    if (next === "100") {
+    if (next !== "" && Number(next) >= celebratedScore) {
       perfectScore();
-      celebratePerfectScore();
+      celebrateScore(Number(next));
     }
   };
 

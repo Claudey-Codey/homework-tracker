@@ -110,7 +110,7 @@ export function stamped() {
   haptic(14);
 }
 
-/// A perfect exam score: the fanfare sound and a longer, building buzz,
+/// A top score (95 and up): the fanfare sound and a longer, building buzz,
 /// under the confetti.
 export function perfectScore() {
   if (!isEnabled()) return;

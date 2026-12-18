@@ -713,3 +713,27 @@ Port item 18 first.
   date, and draw each with a shared row view taking title, caption, subject,
   counts, score, date and `hasTime`. Present `AssignmentFormView` in its own
   `.sheet(item:)` for assignment rows.
+
+### 20. Confetti for 95 to 99 too
+
+Web: `celebrateScore` and `celebratedScore` in `support/celebration.ts`,
+`ScoreSection` in `views/ScoreSection.tsx`.
+
+Port item 17 first (and item 18, since both forms share the section).
+
+- Saving a score of 95, 96, 97, 98 or 99 in the Score alert (exam or
+  assignment) now plays the celebration too, without the plane: the sound
+  and haptic (`Feedback.perfectScore()`), the two confetti cannons at 0.1 s
+  and the shower from the top at 0.4 s, exactly as for 100. No Cessna, no
+  banner. It ends once the last piece has fallen off screen (about 4 s).
+- 100 is unchanged: confetti and the plane towing "Yay!!". Below 95 there's
+  only the pop.
+- Saving another 95+ while one is playing fires more confetti; a 100 adds
+  the plane, and a 95–99 never removes a plane already flying.
+- With Reduce Motion on, 95–99 plays the sound and haptic only, like 100.
+- iOS (`Views/Components/PerfectScoreCelebration.swift`): give `start()` a
+  `withPlane: Bool` (true only for 100) and call it for any score of 95 or
+  more from `ScoreSection.swift`. Keep the `TimelineView` running until the
+  confetti has been fired (the cannons are 0.1 s and the shower 0.4 s in),
+  not only while the plane or pieces are on screen, or a plane-less
+  celebration ends before it starts.
